@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nature Spelling Master - 自然拼字大師</title>
+    <style>
+        :root {
+            --primary: #FFB7B2;
+            --secondary: #B2E2F2;
+            --success: #B2F2BB;
+            --accent: #FF9AA2;
+            --text: #4A4A4A;
+            --white: #FFFFFF;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', 'Comic Sans MS', 'PingFang TC', sans-serif; }
+
+        body {
+            margin: 0;
+            background-color: #F0F7F4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text);
+        }
+
+        #game-container {
+            width: 95%;
+            max-width: 800px;
+            background: var(--white);
+            padding: 25px;
+            border-radius: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+
+        .hidden { display: none !important; }
+
+        /* 題號跳轉選單 */
+        #nav-dots {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: #F9F9F9;
+            border-radius: 15px;
+        }
+        .dot {
+            width: 35px;
+            height: 35px;
+            line-height: 35px;
+            background: #EEE;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: 0.3s;
+        }
+        .dot.active { background: var(--secondary); color: #000; font-weight: bold; transform: scale(1.1); }
+        .dot.completed { background: var(--success); }
+
+        h1 { color: #558B2F; font-size: 2rem; margin: 10px 0; }
+
+        .progress-container {
+            width: 100%;
+            height: 10px;
+            background: #EEE;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: #81C784;
+            border-radius: 10px;
+            transition: 0.3s;
+        }
+
+        .image-placeholder {
+            font-size: 4rem;
+            margin-bottom: 10px;
+            background: #FDFD96;
+            width: 120px;
+            height: 120px;
+            line-height: 120px;
+            border-radius: 50%;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .word-display {
+            font-size: 3rem;
+            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-box {
+            width: 55px;
+            height: 65px;
+            font-size: 2.5rem;
+            text-align: center;
+            border: 3px solid #DDD;
+            border-radius: 12px;
+            outline: none;
+            text-transform: uppercase;
+            transition: border-color 0.2s;
+        }
+        .input-box:focus { border-color: #81C784; background: #F1F8E9; }
+        .input-box.correct { border-color: #4CAF50; background: #E8F5E9; }
+        .input-box.incorrect { border-color: #F44336; background: #FFEBEE; }
+
+        .space-box { width: 25px; }
+
+        .btn {
+            background: var(--secondary);
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        .btn:hover { filter: brightness(0.95); }
+        .btn-check { background: var(--success); }
+
+        #feedback { height: 30px; margin-top: 10px; font-weight: bold; font-size: 1.2rem; }
+
+        .review-item {
+            display: inline-block;
+            background: #E8F5E9;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 15px;
+            cursor: pointer;
+        }
+        
+        .input-box:last-child:focus {
+            border-color: #FF9800;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="start-screen">
+        <h1>🌳 自然探索拼字王</h1>
+        <p>請選擇挑戰題數：</p>
+        <button class="btn" onclick="startGame(5)">新手級 (5題)</button>
+        <button class="btn" onclick="startGame(10)">進階級 (10題)</button>
+        <button class="btn" onclick="startGame(30)">全能大師 (30題)</button>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <div id="nav-dots"></div>
+        <div class="progress-container"><div id="progress-bar"></div></div>
+        
+        <div class="image-placeholder" id="word-icon">🐾</div>
+        <div id="word-container" class="word-display"></div>
+        
+        <button class="btn" onclick="speakCurrentWord()">🔊 聽讀音</button>
+
+        <div style="margin-top: 20px;">
+            <button class="btn" onclick="prevQuestion()">⬅️ 上一題</button>
+            <button class="btn btn-check" id="check-btn" onclick="manualCheck()">手動檢查</button>
+            <button class="btn" onclick="nextQuestion()">下一題 ➡️</button>
+        </div>
+        
+        <div id="feedback"></div>
+    </div>
+
+    <div id="end-screen" class="hidden">
+        <h1>🎊 冒險達成！</h1>
+        <h2 id="final-score"></h2>
+        <div id="review-section">
+            <p>點擊單字聽聽正確讀音：</p>
+            <div id="wrong-words-list"></div>
+        </div>
+        <br>
+        <button class="btn" onclick="location.reload()">重新挑戰 🔄</button>
+    </div>
+</div>
+
+<script>
+    const ALL_WORDS = [
+        { word: "EAGLE", icon: "🦅" }, { word: "CHICK", icon: "🐥" },
+        { word: "FROG", icon: "🐸" }, { word: "OPOSSUM", icon: "🐭" },
+        { word: "HONEYBEE", icon: "🐝" }, { word: "CRAB", icon: "🦀" },
+        { word: "SQUIRREL", icon: "🐿️" }, { word: "MOUSE", icon: "🐭" },
+        { word: "GIRAFFE", icon: "🦒" }, { word: "ELEPHANT", icon: "🐘" },
+        { word: "KOALA", icon: "🐨" }, { word: "PARROT", icon: "🦜" },
+        { word: "SLOTH", icon: "🦥" }, { word: "CHEETAH", icon: "🐆" },
+        { word: "ORANGUTAN", icon: "🦧" }, { word: "POLAR BEAR", icon: "🐻‍❄️" },
+        { word: "HIVE", icon: "🍯" }, { word: "WOODS", icon: "🌲" },
+        { word: "FIELD", icon: "🌱" }, { word: "POND", icon: "💧" },
+        { word: "NEST", icon: "🪺" }, { word: "LAND", icon: "🌍" },
+        { word: "GRASSLAND", icon: "🌾" }, { word: "MOUNTAIN", icon: "⛰️" },
+        { word: "TREE HOLLOW", icon: "🪵" }, { word: "FOREST", icon: "🌳" },
+        { word: "RAINFOREST", icon: "🌧️" }, { word: "JUNGLE", icon: "🎋" },
+        { word: "RESERVE", icon: "🏞️" }, { word: "BURROW", icon: "🕳️" }
+    ];
+
+    let currentGameWords = [];
+    let currentIndex = 0;
+    let wrongWords = new Set();
+    let userAnswers = []; // 存儲每一題的輸入狀態
+    let autoChecking = true; // 是否啟用自動檢查
+
+    function startGame(count) {
+        const shuffled = [...ALL_WORDS].sort(() => 0.5 - Math.random());
+        currentGameWords = shuffled.slice(0, Math.min(count, ALL_WORDS.length));
+        
+        // 初始化答案紀錄
+        userAnswers = currentGameWords.map(item => {
+            return item.word.split('').map(char => (char === ' ' ? ' ' : ''));
+        });
+
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        
+        renderNavDots();
+        renderQuestion();
+        
+        // 隱藏手動檢查按鈕，因為現在是自動檢查
+        document.getElementById('check-btn').style.display = 'none';
+    }
+
+    function renderNavDots() {
+        const nav = document.getElementById('nav-dots');
+        nav.innerHTML = '';
+        currentGameWords.forEach((_, idx) => {
+            const dot = document.createElement('div');
+            dot.className = 'dot';
+            dot.innerText = idx + 1;
+            dot.id = `dot-${idx}`;
+            dot.onclick = () => jumpToQuestion(idx);
+            nav.appendChild(dot);
+        });
+    }
+
+    function jumpToQuestion(idx) {
+        currentIndex = idx;
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const item = currentGameWords[currentIndex];
+        const container = document.getElementById('word-container');
+        document.getElementById('word-icon').innerText = item.icon;
+        document.getElementById('feedback').innerText = '';
+        
+        // 清除所有input的樣式
+        document.querySelectorAll('.input-box').forEach(input => {
+            input.classList.remove('correct', 'incorrect');
+        });
+        
+        // 更新 UI 狀態
+        document.querySelectorAll('.dot').forEach(d => d.classList.remove('active'));
+        document.getElementById(`dot-${currentIndex}`).classList.add('active');
+        document.getElementById('progress-bar').style.width = ((currentIndex + 1) / currentGameWords.length * 100) + '%';
+
+        container.innerHTML = '';
+        
+        const chars = item.word.split('');
+        chars.forEach((char, charIdx) => {
+            if (char === ' ') {
+                const space = document.createElement('div');
+                space.className = 'space-box';
+                container.appendChild(space);
+            } else {
+                // 判斷是否為挖空（小一程度：保留首尾字母）
+                const isHidden = (charIdx > 0 && charIdx < chars.length - 1);
+                
+                if (isHidden) {
+                    const input = document.createElement('input');
+                    input.className = 'input-box';
+                    input.maxLength = 1;
+                    input.value = userAnswers[currentIndex][charIdx];
+                    
+                    // 核心邏輯：輸入與退格
+                    input.onkeydown = (e) => handleKeyDown(e, charIdx);
+                    input.oninput = (e) => handleInput(e, charIdx);
+                    
+                    container.appendChild(input);
+                } else {
+                    const span = document.createElement('span');
+                    span.innerText = char;
+                    userAnswers[currentIndex][charIdx] = char; // 自動填入顯示字母
+                    container.appendChild(span);
+                }
+            }
+        });
+        
+        setTimeout(speakCurrentWord, 400);
+    }
+
+    function handleInput(e, charIdx) {
+        const val = e.target.value.toUpperCase();
+        userAnswers[currentIndex][charIdx] = val;
+        
+        // 如果有輸入，自動跳下一格
+        if (val && e.target.nextElementSibling && e.target.nextElementSibling.tagName === 'INPUT') {
+            e.target.nextElementSibling.focus();
+        }
+        
+        // 自動檢查答案（當所有格子都有值時）
+        if(autoChecking) {
+            setTimeout(() => checkAllInputs(), 10);
+        }
+    }
+
+    function handleKeyDown(e, charIdx) {
+        // 如果按下 Backspace 且目前格位為空
+        if (e.key === 'Backspace' && !e.target.value) {
+            if (e.target.previousElementSibling && e.target.previousElementSibling.tagName === 'INPUT') {
+                e.target.previousElementSibling.focus();
+            }
+            
+            // 清除該格的狀態樣式
+            e.target.classList.remove('correct', 'incorrect');
+            
+            // 重新檢查（如果之前已檢查過）
+            if(autoChecking) {
+                setTimeout(() => checkAllInputs(), 10);
+            }
+        }
+    }
+
+    function checkAllInputs() {
+        const item = currentGameWords[currentIndex];
+        const inputs = document.querySelectorAll('#word-container .input-box');
+        const userWord = userAnswers[currentIndex].join('');
+        
+        // 檢查是否所有輸入框都有值
+        const allFilled = Array.from(inputs).every(input => input.value !== '');
+        
+        if(allFilled) {
+            const correct = item.word;
+            if(userWord === correct) {
+                // 正確：標記所有輸入框為綠色，顯示成功訊息
+                inputs.forEach(input => {
+                    input.classList.add('correct');
+                    input.disabled = true; // 防止修改
+                });
+                document.getElementById('feedback').innerText = "🌟 太棒了！答對了 🌟";
+                document.getElementById('feedback').style.color = "#4CAF50";
+                document.getElementById(`dot-${currentIndex}`).classList.add('completed');
+                
+                // 播放恭喜語音
+                setTimeout(() => speak("Good job"), 300);
+            } else {
+                // 錯誤：標記錯誤的輸入框為紅色
+                const correctChars = correct.split('');
+                inputs.forEach((input, idx) => {
+                    const globalIdx = getHiddenCharIndex(idx); // 獲取全局索引
+                    if(correctChars[globalIdx] !== input.value.toUpperCase()) {
+                        input.classList.add('incorrect');
+                    } else {
+                        input.classList.add('correct');
+                    }
+                });
+                
+                document.getElementById('feedback').innerText = "💪 再試一次，你可以的！";
+                document.getElementById('feedback').style.color = "#FF9800";
+            }
+        }
+    }
+    
+    // 輔助函數：獲取隱藏字母在原詞中的全局索引
+    function getHiddenCharIndex(hiddenIdx) {
+        const item = currentGameWords[currentIndex];
+        const chars = item.word.split('');
+        let hiddenCount = 0;
+        
+        for(let i = 0; i < chars.length; i++) {
+            if(i > 0 && i < chars.length - 1) { // 隱藏的字母
+                if(hiddenCount === hiddenIdx) {
+                    return i;
+                }
+                hiddenCount++;
+            }
+        }
+        return -1;
+    }
+
+    function manualCheck() {
+        // 手動檢查按鈕的邏輯（保留以防需要）
+        checkAllInputs();
+    }
+
+    function nextQuestion() {
+        // 自動檢查當前題是否正確（即使沒按「檢查」）
+        const correct = currentGameWords[currentIndex].word;
+        const current = userAnswers[currentIndex].join('');
+        if (current === correct) {
+            document.getElementById(`dot-${currentIndex}`).classList.add('completed');
+        } else {
+            // 只有在不是最後一題時才記錄錯誤（避免重複記錄）
+            if (!wrongWords.has(currentGameWords[currentIndex])) {
+                wrongWords.add(currentGameWords[currentIndex]);
+            }
+        }
+
+        if (currentIndex < currentGameWords.length - 1) {
+            currentIndex++;
+            renderQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function prevQuestion() {
+        if (currentIndex > 0) {
+            // 同樣自動檢查離開的題目
+            const correct = currentGameWords[currentIndex].word;
+            const current = userAnswers[currentIndex].join('');
+            if (current === correct) {
+                document.getElementById(`dot-${currentIndex}`).classList.add('completed');
+            } else {
+                if (!wrongWords.has(currentGameWords[currentIndex])) {
+                    wrongWords.add(currentGameWords[currentIndex]);
+                }
+            }
+
+            currentIndex--;
+            renderQuestion();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.remove('hidden');
+        const score = currentGameWords.length - wrongWords.size;
+        document.getElementById('final-score').innerText = `總分：${score} / ${currentGameWords.length}`;
+        
+        const list = document.getElementById('wrong-words-list');
+        list.innerHTML = '';
+        if(wrongWords.size === 0) {
+            list.innerHTML = "<h3>🏆 全對！你是拼字小天才！</h3>";
+        } else {
+            wrongWords.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'review-item';
+                div.innerHTML = `${item.icon} ${item.word}`;
+                div.onclick = () => speak(item.word);
+                list.appendChild(div);
+            });
+        }
+    }
+
+    function speakCurrentWord() {
+        speak(currentGameWords[currentIndex].word);
+    }
+
+    function speak(text) {
+        if ('speechSynthesis' in window) {
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'en-US';
+            msg.rate = 0.7;
+            window.speechSynthesis.speak(msg);
+        }
+    }
+</script>
+
+</body>
+</html>
+
+
+
